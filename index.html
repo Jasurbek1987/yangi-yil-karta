@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yangi yil o‘yini</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--panel2:#18243a;--gold:#f4c96b;--red:#ff414d;--muted:#9eabc0;--line:#2c3a52}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#182843 0,#080d18 60%);color:#f5f7fb;font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 4vw;border-bottom:1px solid #ffffff18}
+.brand{font-weight:800;letter-spacing:.12em;color:var(--gold)}button{border:0;border-radius:12px;padding:12px 18px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#ffe39a,#c99438);color:#1b1720}button.secondary{background:#25344d;color:#fff;border:1px solid #41516b}button.danger{background:#7e2631;color:#fff}
+main{max-width:1100px;margin:28px auto;padding:0 18px}.screen{display:none}.screen.active{display:block}
+.panel{background:linear-gradient(145deg,#121e32,#0e1727);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 18px 55px #0008}
+h1,h2{text-align:center}h1{font-size:clamp(25px,4vw,42px);color:var(--gold);letter-spacing:.04em}h2{color:var(--gold)}
+.muted{color:var(--muted)}.center{text-align:center}.field{display:flex;flex-direction:column;gap:8px;margin:12px 0}input,textarea{width:100%;background:#091222;border:1px solid #34445f;color:white;border-radius:10px;padding:12px;font:inherit}input[type=file]{padding:8px}
+.preview{width:100%;aspect-ratio:16/9;background:#0a1323;border:2px dashed #53647e;border-radius:16px;display:grid;place-items:center;overflow:hidden;color:var(--muted);margin:16px 0}.preview img{width:100%;height:100%;object-fit:cover}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}.row>*{flex:1}
+.hidden{display:none!important}.cards{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:24px 0}.cards.shuffling .playcard:not(.locked) .front{visibility:hidden!important}
+.playcard{width:clamp(115px,16vw,155px);height:220px;perspective:900px;cursor:pointer;position:relative}
+.cardinner{height:100%;width:100%;position:relative;transform-style:preserve-3d;transition:transform .55s}
+.playcard.flipped .cardinner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:15px;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #d5b66e;box-shadow:0 8px 24px #0008}
+.back{background:repeating-linear-gradient(45deg,#152f55 0 7px,#244b78 7px 10px);outline:3px double #d5b66e;outline-offset:-10px}
+.back:after{content:"✦  ✧  ✦";font-size:27px;color:#f5d88e;text-shadow:0 0 12px #f3c96c}
+.front{transform:rotateY(180deg);background:linear-gradient(145deg,#fff,#e8e2d4);color:#1a2536;font-size:48px;font-weight:900}
+.people{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:14px;margin:20px 0}
+.person{background:#111d30;border:1px solid #33445d;border-radius:15px;padding:10px;text-align:center;position:relative;min-width:0}
+.person img{width:100%;aspect-ratio:7/5;object-fit:cover;border-radius:10px;background:#26344a}
+.person strong{display:block;margin:8px 0;overflow-wrap:anywhere}
+.person.selected{border:2px solid var(--gold)}
+.person .pin{font-size:12px;color:var(--muted)}
+svg#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.stage{position:relative}
+.resultlist{display:grid;gap:8px;margin-top:18px}.result{padding:12px;background:#101c2e;border:1px solid #34445f;border-radius:12px}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}.modal.show{display:flex}.modalbox{width:min(700px,100%);max-height:90vh;overflow:auto;background:#101a2c;border:1px solid #53647e;border-radius:18px;padding:22px}
+.small{font-size:12px;color:var(--muted)}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#21334c;padding:12px 18px;border-radius:12px;display:none;z-index:20}
+@media(max-width:760px){.people{grid-template-columns:repeat(2,minmax(120px,1fr))}.playcard{height:180px;width:105px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="brand">✦ YANGI YIL O‘YINI ✦</div><div class="row" style="flex:0 0 auto"><button class="secondary" onclick="openAdmin()">Sozlamalar</button></div></header>
+<main>
+<section id="welcome" class="screen active">
+ <div class="panel">
+  <h1>SIZ YANGI YILNI QAYERDA KUTMOQCHISIZ?</h1>
+  <div class="preview" id="mainPreview">16:9 rasm yuklash joyi</div>
+  <div class="field"><label>16:9 rasm tanlang (1920×1080 tavsiya etiladi)</label><input id="mainImageInput" type="file" accept="image/*"></div>
+  <div class="field"><label>Rasmni qulflash paroli</label><input id="mainLockInput" type="password" placeholder="Parol"></div>
+  <div class="center"><button id="mainLockBtn" onclick="lockMainImage()">RASMNI QULFLASH</button></div>
+  <div class="field"><label>Kirish paroli</label><input id="entryPass" type="password" placeholder="Kirish paroli"></div>
+  <div class="center"><button onclick="enterGame()">KIRISH</button></div>
+  <p class="small center">Rasm va parol sozlamalarini administrator boshqaradi.</p>
+ </div>
+</section>
+
+<section id="game" class="screen">
+ <div class="panel">
+  <h1>OMADINGIZNI SINAB KO‘RING!</h1>
+  <p class="center muted">Kartalardan bittasini tanlang. Har bir ishtirokchi faqat bir marta tanlov qiladi.</p>
+  <div class="center"><button onclick="shuffleCards()">ARALASHTIR</button></div>
+  <div class="stage" id="stage">
+   <svg id="links"></svg>
+   <div class="cards" id="cards"></div>
+   <div class="people" id="people"></div>
+  </div>
+  <div class="resultlist" id="results"></div>
+ </div>
+</section>
+</main>
+
+<div class="modal" id="adminModal"><div class="modalbox">
+ <div class="row"><h2 style="text-align:left;margin:0">Administrator sozlamalari</h2><button class="secondary" onclick="closeAdmin()">Yopish</button></div>
+ <div id="adminLogin">
+  <div class="field"><label>Administrator paroli</label><input id="adminPass" type="password"></div>
+  <button onclick="unlockAdmin()">Ochish</button>
+ </div>
+ <div id="adminPanel" class="hidden">
+  <h3>Umumiy sozlamalar</h3>
+  <div class="field"><label>Kirish paroli</label><input id="cfgEntry" value="18081987"></div>
+  <div class="field"><label>Asosiy rasmni qulflash paroli</label><input id="cfgMainLock" value="18081987"></div>
+  <div class="field"><label>Kartalar va chiziqlarni boshqarish paroli</label><input id="cfgBoardLock" value="18081987"></div>
+  <div class="field"><label>Administrator parolini yangilash</label><input id="cfgAdmin" placeholder="Yangi parol (ixtiyoriy)"></div>
+  <h3>Kartalardagi raqamlar</h3>
+  <div class="row" id="cardNumberFields"></div>
+  <h3>Ishtirokchilar (5 kishi)</h3>
+  <div id="personFields"></div>
+  <div class="field"><label>Asosiy sahifa rasmi</label><input id="cfgMainImage" type="file" accept="image/*"></div>
+  <div class="row"><button onclick="saveSettings()">SOZLAMALARNI SAQLASH</button><button class="secondary" onclick="resetResults()">Natijalarni tozalash</button></div>
+  <p class="small">Eslatma: umumiy sozlamalar serverda saqlanadi. Ochiq demo rejimida PIN-kodlar professional xavfsizlik himoyasi hisoblanmaydi.</p>
+ </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* 1) Supabase loyihangizdan Project URL va anon/public key kiriting. */
+const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "PASTE_YOUR_SUPABASE_ANON_KEY";
+const TABLE = "newyear_game";
+let sb = null, cloudReady = false, state = null, isAdmin = false, busy = false;
+// IndexedDB saqlashi: rasmlar katta bo‘lsa ham localStorage limitiga urilmaydi.
+const LOCAL_DB='newyear_game_storage', LOCAL_STORE='app_state';
+function openLocalDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(LOCAL_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(LOCAL_STORE))req.result.createObjectStore(LOCAL_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function readLocalState(){const db=await openLocalDB();return new Promise((resolve,reject)=>{const tx=db.transaction(LOCAL_STORE,'readonly');const req=tx.objectStore(LOCAL_STORE).get('state');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();});}
+async function writeLocalState(value){const db=await openLocalDB();return new Promise((resolve,reject)=>{const tx=db.transaction(LOCAL_STORE,'readwrite');tx.objectStore(LOCAL_STORE).put(value,'state');tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=()=>{db.close();reject(tx.error);};tx.onabort=()=>{db.close();reject(tx.error||new Error('IndexedDB saqlash bekor qilindi'));};});}
+const DEFAULT = {
+ adminPassword:"18081987", entryPassword:"18081987", mainLockPassword:"18081987", boardLockPassword:"18081987",
+ mainImage:null, cards:[1,2,3,4,5], people:Array.from({length:5},(_,i)=>({name:"Ishtirokchi "+(i+1),image:null,password:"18081987"})),
+ results:[], cardOrder:[0,1,2,3,4], lockedMain:true, lockedBoard:true
+};
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2800)}
+function validConfig(){return !SUPABASE_URL.startsWith("PASTE_")&&!SUPABASE_ANON_KEY.startsWith("PASTE_")}
+async function init(){
+ state=clone(DEFAULT);
+ // Avval shu qurilmadagi doimiy xotiradan tiklaymiz.
+ try{
+  const local=await readLocalState();
+  if(local){state={...clone(DEFAULT),...local};}
+  else {
+   // Oldingi versiyadagi localStorage ma’lumotlarini bir marta ko‘chirib olamiz.
+   const legacy=localStorage.getItem('newyear_demo_state');
+   if(legacy){state={...clone(DEFAULT),...JSON.parse(legacy)};await writeLocalState(state);}
+  }
+  state.cardOrder=Array.isArray(state.cardOrder)&&state.cardOrder.length===5?state.cardOrder:[0,1,2,3,4];
+ }catch(e){console.error('Mahalliy xotirani o‘qishda xato:',e);toast('Mahalliy xotirani o‘qib bo‘lmadi. Brauzer ruxsatlarini tekshiring.');}
+ if(validConfig()){
+  try{
+   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+   let {data,error}=await sb.from(TABLE).select('id,state').eq('id',1).maybeSingle();
+   if(error) throw error;
+   if(data?.state){state={...clone(DEFAULT),...data.state};}
+   else {let ins=await sb.from(TABLE).insert({id:1,state});if(ins.error)throw ins.error;}
+   state.cardOrder=Array.isArray(state.cardOrder)&&state.cardOrder.length===5?state.cardOrder:[0,1,2,3,4];
+   cloudReady=true;
+   await writeLocalState(state);
+   sb.channel('newyear-live').on('postgres_changes',{event:'*',schema:'public',table:TABLE,filter:'id=eq.1'},payload=>{
+    if(payload.new?.state){state={...clone(DEFAULT),...payload.new.state};state.cardOrder=Array.isArray(state.cardOrder)&&state.cardOrder.length===5?state.cardOrder:[0,1,2,3,4];writeLocalState(state).catch(console.error);render();}
+   }).subscribe();
+  }catch(e){console.error(e);toast('Server bilan ulanishda xato. Mahalliy saqlash davom etadi.');}
+ } else {
+  toast('Rasmlar va sozlamalar shu qurilmada avtomatik saqlanadi.');
+ }
+ render();
+}
+async function persist(){
+ // Har bir o‘zgarishni avval brauzerning IndexedDB xotirasiga yozamiz.
+ try{await writeLocalState(state);}catch(e){console.error(e);toast('Saqlashda xato: '+(e.message||e));return false;}
+ if(cloudReady){let {error}=await sb.from(TABLE).upsert({id:1,state,updated_at:new Date().toISOString()});if(error){console.error(error);toast('Bulutga yuborilmadi, lekin shu qurilmada saqlandi: '+error.message);return true;}return true;}
+ return true;
+}
+function showScreen(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function imagePreview(el,data){el.innerHTML=data?`<img src="${data}" alt="Yuklangan rasm">`:'16:9 rasm yuklash joyi'}
+function render(){
+ imagePreview(document.getElementById('mainPreview'),state.mainImage);
+ document.getElementById('mainLockBtn').textContent=state.lockedMain?'RASM QULFLANGAN':'RASMNI QULFLASH';
+ const cardOrder=(state.cardOrder||[0,1,2,3,4]);
+ document.getElementById('cards').innerHTML=cardOrder.map(i=>{const result=state.results.find(r=>r.cardIndex===i);return `<div class="playcard ${result?'locked flipped':''}" id="card${i}" onclick="chooseCard(${i})"><div class="cardinner"><div class="face back"></div><div class="face front">${result?.number??"?"}</div></div></div>`}).join('');
+ document.getElementById('people').innerHTML=state.people.map((p,i)=>{let r=state.results.find(x=>x.personIndex===i);return `<div class="person ${r?'selected':''}" id="person${i}" onclick="selectPerson(${i})"><img src="${p.image||''}" onerror="this.style.opacity=.15" alt=""><strong>${esc(p.name)}</strong><span class="pin">${r?'Tanlov qilingan':'Ishtirokchi'}</span></div>`}).join('');
+ document.getElementById('results').innerHTML=state.results.map(r=>`<div class="result">🎉 <b>${esc(state.people[r.personIndex]?.name||'')}</b> — ${r.number}-karta tanlandi</div>`).join('');
+ drawLines();
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let currentPerson=null;
+async function enterGame(){if(document.getElementById('entryPass').value!==state.entryPassword){toast("Kirish paroli noto‘g‘ri");return;}showScreen('game')}
+function fileToData(file){return new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+document.getElementById('mainImageInput').addEventListener('change',async e=>{if(e.target.files[0]){try{state.mainImage=await fileToData(e.target.files[0]);state.lockedMain=false;await persist();render();toast('Asosiy rasm avtomatik saqlandi');}catch(err){console.error(err);toast('Rasmni saqlashda xato yuz berdi');}}});
+async function lockMainImage(){let p=prompt("Rasmni qulflash parolini kiriting");if(p!==state.mainLockPassword){toast("Parol noto‘g‘ri");return;}state.lockedMain=true;await persist();render();toast("Rasm qulflandi")}
+async function shuffleCards(){
+ if(busy)return;
+ const container=document.getElementById('cards');
+ if(!container)return;
+ const cards=Array.from(container.querySelectorAll('.playcard'));
+ if(cards.length!==5){toast('Kartalar to‘liq yuklanmagan');return;}
+ busy=true;
+ container.classList.add('shuffling');
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ try{
+  // Tanlangan kartalar qulflanadi: joyi ham, raqami ham o‘zgarmaydi.
+  for(let round=0;round<3;round++){
+   const before=new Map(cards.map(card=>[card,card.getBoundingClientRect()]));
+   const order=(state.cardOrder||[0,1,2,3,4]).slice();
+   const selected=new Set(state.results.map(r=>r.cardIndex));
+   const freePositions=[];
+   const freeCards=[];
+   order.forEach((cardId,position)=>{if(!selected.has(cardId)){freePositions.push(position);freeCards.push(cardId);}});
+   for(let i=freeCards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[freeCards[i],freeCards[j]]=[freeCards[j],freeCards[i]];}
+   freePositions.forEach((position,i)=>{order[position]=freeCards[i];});
+   state.cardOrder=order;
+   order.forEach(id=>{const card=document.getElementById('card'+id);if(card)container.appendChild(card);});
+   const animations=[];
+   order.forEach(id=>{
+    const card=document.getElementById('card'+id),first=before.get(card),last=card?.getBoundingClientRect();
+    if(card&&first&&last&&(first.left!==last.left||first.top!==last.top)&&card.animate){
+     animations.push(card.animate([{transform:`translate(${first.left-last.left}px,${first.top-last.top}px)`},{transform:'translate(0,0)'}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'}).finished.catch(()=>{}));
+    }
+   });
+   drawLines();
+   await Promise.all(animations);
+   await sleep(120);
+  }
+  await persist();
+ }finally{
+  container.classList.remove('shuffling');
+  busy=false;
+  drawLines();
+ }
+}
+async function selectPerson(i){
+ if(state.results.some(r=>r.personIndex===i)){toast("Bu ishtirokchi tanlov qilib bo‘lgan");return;}
+ let p=prompt(state.people[i].name+" uchun shaxsiy parolni kiriting");
+ if(p!==state.people[i].password){toast("Parol noto‘g‘ri");return;}
+ currentPerson=i;toast(state.people[i].name+" uchun kartani tanlang");
+}
+async function chooseCard(i){
+ if(busy){toast('Kartalar aralashmoqda, iltimos kuting');return;}
+ if(currentPerson===null){toast("Avval ishtirokchi rasmini bosib, parolini kiriting");return;}
+ if(state.results.some(r=>r.personIndex===currentPerson)){toast("Bu ishtirokchi tanlov qilib bo‘lgan");return;}
+ if(state.results.some(r=>r.cardIndex===i)){toast("Bu karta oldin tanlangan");return;}
+ let number=state.cards[i];
+ state.results.push({personIndex:currentPerson,cardIndex:i,number,createdAt:new Date().toISOString()});
+ await persist();currentPerson=null;render();
+ document.getElementById('card'+i)?.classList.add('flipped');
+ toast("Tanlov saqlandi!");
+}
+function drawLines(){
+ let svg=document.getElementById('links'),stage=document.getElementById('stage');if(!svg||!stage)return;
+ let rect=stage.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${rect.width} ${rect.height}`);svg.innerHTML='';
+ state.results.forEach(r=>{
+  let a=document.getElementById('card'+r.cardIndex),b=document.getElementById('person'+r.personIndex);if(!a||!b)return;
+  let x=a.getBoundingClientRect(),y=b.getBoundingClientRect();
+  let x1=x.left+x.width/2-rect.left,y1=x.bottom-rect.top,x2=y.left+y.width/2-rect.left,y2=y.top-rect.top;
+  let path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',`M ${x1} ${y1} C ${x1} ${y1+50}, ${x2} ${y2-50}, ${x2} ${y2}`);path.setAttribute('stroke','#ff414d');path.setAttribute('stroke-width','3');path.setAttribute('fill','none');svg.appendChild(path);
+ });
+}
+window.addEventListener('resize',drawLines);
+function openAdmin(){document.getElementById('adminModal').classList.add('show');document.getElementById('adminLogin').classList.remove('hidden');document.getElementById('adminPanel').classList.add('hidden')}
+function closeAdmin(){document.getElementById('adminModal').classList.remove('show')}
+function unlockAdmin(){if(document.getElementById('adminPass').value!==state.adminPassword){toast("Parol noto‘g‘ri");return;}isAdmin=true;document.getElementById('adminLogin').classList.add('hidden');document.getElementById('adminPanel').classList.remove('hidden');fillAdmin()}
+function fillAdmin(){
+ document.getElementById('cfgEntry').value=state.entryPassword;document.getElementById('cfgMainLock').value=state.mainLockPassword;document.getElementById('cfgBoardLock').value=state.boardLockPassword;
+ document.getElementById('cardNumberFields').innerHTML=state.cards.map((v,i)=>`<div class="field"><label>${i+1}-karta</label><input id="num${i}" value="${esc(v)}"></div>`).join('');
+ document.getElementById('personFields').innerHTML=state.people.map((p,i)=>`<div class="result"><b>${i+1}-ishtirokchi</b><div class="field"><label>Ismi</label><input id="pname${i}" value="${esc(p.name)}"></div><div class="field"><label>Shaxsiy paroli</label><input id="ppass${i}" value="${esc(p.password)}"></div><div class="field"><label>Rasmi</label><input id="pimg${i}" type="file" accept="image/*"></div></div>`).join('');
+}
+async function saveSettings(){
+ state.entryPassword=document.getElementById('cfgEntry').value;state.mainLockPassword=document.getElementById('cfgMainLock').value;state.boardLockPassword=document.getElementById('cfgBoardLock').value;
+ for(let i=0;i<5;i++){state.cards[i]=document.getElementById('num'+i).value;state.people[i].name=document.getElementById('pname'+i).value;state.people[i].password=document.getElementById('ppass'+i).value;let f=document.getElementById('pimg'+i).files[0];if(f)state.people[i].image=await fileToData(f);}
+ let mf=document.getElementById('cfgMainImage').files[0];if(mf)state.mainImage=await fileToData(mf);
+ let ap=document.getElementById('cfgAdmin').value;if(ap)state.adminPassword=ap;
+ await persist();render();toast(cloudReady?'Sozlamalar va rasmlar saqlandi.':'Sozlamalar va rasmlar shu qurilmada saqlandi.');
+}
+async function resetResults(){let p=prompt("Natijalarni tozalash uchun administrator paroli");if(p!==state.adminPassword){toast("Parol noto‘g‘ri");return;}if(!confirm("Barcha natijalar o‘chirilsinmi?"))return;state.results=[];await persist();render();toast("Natijalar tozalandi")}
+init();
+</script>
+</body></html>
